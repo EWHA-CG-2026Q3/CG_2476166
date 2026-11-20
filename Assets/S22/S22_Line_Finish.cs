@@ -55,7 +55,7 @@ public class S22_Line_Finish : MonoBehaviour
     Vector3 PointOnSegment(Vector3 a, Vector3 b, float t)
     {
         Vector3 p = (1 - t) * a + t * b;
-        return p;
+        return a + t * (b-a);
     }
 
     // Line Renderer 준비: 재질이 비어 있으면 분홍색으로 보이므로 URP Unlit 재질을 만들어 넣음

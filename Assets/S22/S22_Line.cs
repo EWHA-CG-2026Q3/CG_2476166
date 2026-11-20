@@ -56,7 +56,7 @@ public class S22_Line : MonoBehaviour
     {
         // TODO: p = (1 − t) × a + t × b 를 코드로 옮김
         Vector3 p = Vector3.zero;
-        return p;
+        return a + t * (b - a);
     }
 
     // Line Renderer 준비: 재질이 비어 있으면 분홍색으로 보이므로 URP Unlit 재질을 만들어 넣음
