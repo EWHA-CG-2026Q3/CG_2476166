@@ -56,10 +56,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _ImpactTime: 0
-    - _Opacity: 0.5
+    - _Opacity: 0
     - _QueueControl: 0
     - _QueueOffset: 0
-    - _WaveSpeed: 1
+    - _WaveSpeed: 0.5
     - _WaveWidth: 0.1
     m_Colors:
     - _FlowDirection: {r: 0, g: 0.1, b: 0, a: 0}
