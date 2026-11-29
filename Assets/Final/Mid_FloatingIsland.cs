@@ -110,7 +110,8 @@ public class Mid_FloatingIsland : MonoBehaviour
         mesh.subMeshCount = 2;
         mesh.SetTriangles(topTris, 0);
         mesh.SetTriangles(sideTris, 1);
-        mesh.RecalculateNormals();   // 삼각형마다 정점을 나눴으므로 각진 로우폴리 (S19)
+        mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
         mesh.RecalculateBounds();
 
         var mc = GetComponent<MeshCollider>();
