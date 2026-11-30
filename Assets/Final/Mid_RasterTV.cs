@@ -7,7 +7,10 @@ public class Mid_RasterTV : MonoBehaviour
 {
     public int canvasWidth = 192;
     public int canvasHeight = 144;
-    public Color backgroundColor = new Color(0.08f, 0.09f, 0.24f);
+    public Color skyTopLeft = new Color(0.05f, 0.06f, 0.2f);
+    public Color skyTopRight = new Color(0.1f, 0.05f, 0.25f);
+    public Color skyBottomLeft = new Color(0.35f, 0.2f, 0.45f);
+    public Color skyBottomRight = new Color(0.55f, 0.3f, 0.5f);
     public Color furColor = new Color(1f, 0.96f, 0.9f);
     public Color pinkColor = new Color(1f, 0.62f, 0.71f);
     public Color darkColor = new Color(0.1f, 0.1f, 0.1f);
@@ -59,7 +62,13 @@ public class Mid_RasterTV : MonoBehaviour
         }
 
         float k = canvasWidth / 192f;
-        FillBackground(backgroundColor);
+
+        Vector2 bl = new Vector2(0, 0);
+        Vector2 br = new Vector2(canvasWidth, 0);
+        Vector2 tl = new Vector2(0, canvasHeight);
+        Vector2 tr = new Vector2(canvasWidth, canvasHeight);
+        DrawTriangle(bl, br, tr, skyBottomLeft, skyBottomRight, skyTopRight);
+        DrawTriangle(bl, tr, tl, skyBottomLeft, skyTopRight, skyTopLeft);
 
         var rnd = new System.Random(seed);
         for (int i = 0; i < starCount; i++)
@@ -110,13 +119,6 @@ public class Mid_RasterTV : MonoBehaviour
         }
     }
 
-    void FillBackground(Color color)
-    {
-        Color[] fill = new Color[canvasWidth * canvasHeight];
-        for (int i = 0; i < fill.Length; i++) fill[i] = color;
-        canvas.SetPixels(fill);
-    }
-
     bool IsInsideTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
     {
         float denom = a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y);
@@ -143,6 +145,29 @@ public class Mid_RasterTV : MonoBehaviour
                 Vector2 pixelCenter = new Vector2(x + 0.5f, y + 0.5f);
                 if (IsInsideTriangle(pixelCenter, a, b, c))
                     canvas.SetPixel(x, y, color);
+            }
+        }
+    }
+
+    void DrawTriangle(Vector2 a, Vector2 b, Vector2 c, Color ca, Color cb, Color cc)
+    {
+        int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x))));
+        int maxX = Mathf.Min(canvasWidth - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x))));
+        int minY = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y))));
+        int maxY = Mathf.Min(canvasHeight - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y))));
+        float denom = a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y);
+        if (Mathf.Abs(denom) < 1e-6f) return;
+
+        for (int x = minX; x <= maxX; x++)
+        {
+            for (int y = minY; y <= maxY; y++)
+            {
+                Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                float w1 = (p.x * (b.y - c.y) + b.x * (c.y - p.y) + c.x * (p.y - b.y)) / denom;
+                float w2 = (a.x * (p.y - c.y) + p.x * (c.y - a.y) + c.x * (a.y - p.y)) / denom;
+                float w3 = 1f - w1 - w2;
+                if (w1 >= 0f && w2 >= 0f && w3 >= 0f)
+                    canvas.SetPixel(x, y, ca * w1 + cb * w2 + cc * w3);
             }
         }
     }

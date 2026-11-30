@@ -8,6 +8,7 @@ Shader "CG/Mid_Phong"
         _Shininess ("Shininess", Float) = 64
         _Ambient ("Ambient", Float) = 0.25
         [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
+        _PointLightStrength ("Point Light Strength", Float) = 1
     }
     SubShader
     {
@@ -18,6 +19,8 @@ Shader "CG/Mid_Phong"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -28,6 +31,7 @@ Shader "CG/Mid_Phong"
             float _Shininess;
             float _Ambient;
             float4 _EmissionColor;
+            float _PointLightStrength;
 
             struct Attributes
             {
@@ -54,23 +58,36 @@ Shader "CG/Mid_Phong"
                 return output;
             }
 
-            float4 frag(Varyings input) : SV_Target
+            float3 PhongLight(float3 N, float3 V, float3 L, float3 lightColor, float3 baseColor)
             {
-                Light mainLight = GetMainLight();
-
-                float3 N = normalize(input.normalWS);
-                float3 L = normalize(mainLight.direction);
-                float3 V = normalize(_WorldSpaceCameraPos - input.positionWS);
                 float3 R = reflect(-L, N);
-
                 float diffuse = max(0, dot(N, L));
                 float specular = pow(max(0, dot(R, V)), _Shininess);
+                return (baseColor * diffuse + _SpecularColor.rgb * specular) * lightColor;
+            }
 
+            float4 frag(Varyings input) : SV_Target
+            {
+                float3 N = normalize(input.normalWS);
+                float3 V = normalize(_WorldSpaceCameraPos - input.positionWS);
                 float3 baseColor = tex2D(_BaseMap, input.uv).rgb * _BaseColor.rgb;
-                float3 color = baseColor * (_Ambient + diffuse * mainLight.color)
-                             + _SpecularColor.rgb * specular * mainLight.color
-                             + _EmissionColor.rgb;
 
+                Light mainLight = GetMainLight();
+                float3 color = baseColor * _Ambient
+                             + PhongLight(N, V, normalize(mainLight.direction), mainLight.color, baseColor);
+
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+
+                uint lightCount = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(lightCount)
+                    Light light = GetAdditionalLight(lightIndex, input.positionWS);
+                    float3 lightColor = light.color * light.distanceAttenuation * _PointLightStrength;
+                    color += PhongLight(N, V, light.direction, lightColor, baseColor);
+                LIGHT_LOOP_END
+
+                color += _EmissionColor.rgb;
                 return float4(color, 1);
             }
             ENDHLSL
